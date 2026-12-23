@@ -1,0 +1,21 @@
+{
+  "name": "detector-de-contacto",
+  "version": "1.0.0",
+  "description": "Detecta y tapa correos, teléfonos y redes sociales en texto libre en español",
+  "license": "MIT",
+  "repository": "github:einantonioatvcg/detector-de-contacto",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "scripts": {
+    "test": "node --test"
+  }
+}
