@@ -42,8 +42,9 @@ const comentario = z
 
 Diez dígitos, con casi cualquier cosa en medio: signos, letras sueltas, comas con espacio o letras que hacen de número. Si empiezan con una lada de México, también partidos en pares, con palabras en medio o escritos con palabras: `55, 12, 34, 56, 78`, `55 de 1234 de 5678`, `cincuenta y cinco 1234 5678`. Solo se dejan pasar:
 
-- **Sueldos y cantidades cerradas:** `10000 a 20000`, `$8,500 a $12,350`, `400, 500 o 1000 piezas`. En cambio, `72051 a 67421 pesos` se marca, porque nadie paga eso. Cerrada quiere decir que termina en 00 o 50; si alrededor se habla de dinero o de piezas, basta con que sea múltiplo de 5.
-- **Horarios:** `10:30 a 14:30`, `8 a 17, 9 a 18 o 10 a 19`, `8.00-14.00 15.00-19.00`.
+- **Sueldos y cantidades cerradas:** `10000 a 20000`, `$8,500 a $12,350`, `400, 500 o 1000 piezas`. En cambio, `72051 a 67421 pesos` se marca, porque nadie paga eso. Cerrada quiere decir que termina en 00 o 50; si alrededor se habla de dinero o de piezas, basta con que sea múltiplo de 5, o de 25 si pasa de cuatro cifras.
+- **Horarios y tarifas por hora:** `10:30 a 14:30`, `8:00 a.m. a 8:00 p.m.`, `8 a 17, 9 a 18 o 10 a 19`, `8 h $850, 12 h $1,150`.
+- **Cédulas y folios,** cuando la palabra va antes: `cédula 8765432, 120 horas`.
 - **Fechas y años.**
 - **Tallas, edades, días y direcciones,** cuando se reconocen por el orden de los números o por la palabra que los acompaña.
 
