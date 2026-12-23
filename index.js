@@ -64,16 +64,23 @@ const PALABRA = /\p{L}{3}| .*\p{L}{2}|\p{L}{2}.* /u;
 const LADA =
   /^(?:33|55|56|81|2(?:2\d|3[1-35-8]|4[13-9]|7[1-689]|8[1-578]|9[467])|3(?:1[1-79]|[2458][1-9]|7[1-8]|9[1-5])|4(?:1[1-57-9]|[267][1-9]|3[1-8]|[45]\d|8[1-35-9]|9[2-689])|5(?:88|9[1-79])|6(?:1[2-68]|[2-4][1-9]|5[1-36-9]|6[0-57-9]|7[1-7]|8[67]|9[4-8])|7(?:[1346][1-9]|[27]\d|5[13-9]|8[1-69]|9[17])|8(?:2[13-689]|3[1-6]|4[124-6]|6[1246-9]|7[0-378]|9[12479])|9(?:1[346-9]|2[1-4]|3[2-46-8]|5[1348]|[69]\d|7[12]|8[1-8]))/;
 const LADA_DE_DOS = /^(?:33|55|56|81)/;
-// 55 1234 5678 o 442 123 4567, con la lada completa en el primer grupo.
-const GRUPOS_CON_LADA = /^(?:(?:33|55|56|81) \d{4} \d{4}|\d{3} \d{3} \d{4})$/;
+// 55 1234 5678, con la lada completa en el primer grupo.
+const GRUPOS_CON_LADA = /^(?:33|55|56|81) \d{4} \d{4}$/;
 // Palabras que sirven para unir números. Cualquier otra solo se acepta si los grupos
-// son exactamente los de un teléfono.
+// son exactamente los de un teléfono con lada de dos.
 const CONECTOR =
-  /^(?:\p{L}|del?|al|en|con|por|m[aá]s|luego|despu[eé]s|sigue|seguido|punto|gui[oó]n|coma|espacio|diagonal)$/iu;
+  /^(?:\p{L}|del?|al|en|con|por|m[aá]s|luego|despu[eé]s|sigue|seguido|punto|gui[oó]n|coma|espacio|diagonal|n[uú]mero)$/iu;
 // Listas de números que no son teléfono, salvo que empiecen con 33, 55, 56 u 81.
 const ANTES_DE_UNA_LISTA =
   /(?:tallas?|medidas?|edad(?:es)?|a[nñ]os|d[ií]as?|n[uú]meros?)(?: de)?:?[ \d,yo-]*$/iu;
 const DESPUES_DE_UNA_LISTA = /^ *(?:personas|a[nñ]os|vacantes|lugares|piezas|cajas|d[ií]as|horas|kg|cm)(?!\p{L})/iu;
+const DESPUES_DE_EDADES = /^ *a[nñ]os(?!\p{L})/iu;
+// «cédula 8765432, 120 horas»: el número de una cédula y el que sigue.
+const ANTES_DE_UN_FOLIO = /(?:c[eé]dula|folio|registro|matr[ií]cula)(?: \p{L}+){0,2}:? *$/iu;
+const NUMERO_DE_FOLIO = /^[0-9]{6,9}(?![0-9])/;
+// Medidas con su letra: «T36.5 S94 G98» y «R: 18 T: 36.5».
+const MEDIDAS_CON_LETRA = /^(?:[A-Z][0-9]{2,3}(?:\.[0-9])?[ ,;]*)+$/;
+const ETIQUETA = /\p{L}{1,3} ?[:=] ?$/u;
 // Entre calles y código postal: «Calle 60 #194 x 79 y 107, 97000».
 const ANTES_DE_UNA_DIRECCION = /(?:calle|avenida|av\.|col\.|#)[^\n]*$/iu;
 
@@ -121,10 +128,16 @@ const NUMERO_EN_PALABRAS = new RegExp(
 // Señas de que se habla de dinero o de cantidades, antes y después del número. No
 // bastan solas: el monto también tiene que ser cerrado (ver sonMontos).
 const ANTES_DE_UN_MONTO =
-  /(?:\$|(?<!\p{L})(?:pag\p{L}+|sueldos?|salarios?|gan[ae]\p{L}*|bonos?|comisi[oó]n(?:es)?|producci[oó]n|metas?)(?: (?:de|desde|entre|semanal|mensual|diari[oa]))*:?)[ \d.,$]*$/iu;
+  /(?:\$|(?<!\p{L})(?:cobr\p{L}+|tarifas?|pag\p{L}+|sueldos?|salarios?|gan[ae]\p{L}*|bonos?|comisi[oó]n(?:es)?|producci[oó]n|metas?)(?: \p{L}+){0,3}:?)[ \d.,$]*$/iu;
 const DESPUES_DE_UN_MONTO =
   /^[ \d.,$oya-]*(?:pesos|mxn|m\.n|usd|d[oó]lares|mil(?!\p{L})|semanal|mensual|quincenal|diari[oa]s|al (?:mes|d[ií]a)|(?:por|a la|\/) ?(?:hora|d[ií]a|semana|quincena|mes|turno|pieza|unidad)|c\/u|piezas|pzas?(?!\p{L})|unidades)/iu;
 const RANGO_DE_MONTOS = /^[0-9]{4,6}(?:\.[0-9]{2})?(?: ?- ?[0-9]{4,6}(?:\.[0-9]{2})?)+$/;
+// Con coma de miles: «10,350», y «12,480 y 11,975», que la llevan todos.
+const CON_MILES = /(?<![0-9])[0-9]{1,3},[0-9]{3}(?![0-9])/;
+const TODOS_CON_MILES = /^(?:[^0-9]*[0-9]{1,3},[0-9]{3}(?:\.[0-9]{2})?(?![0-9]))+[^0-9]*$/;
+// «8:00 a.m.», y las horas de una tarifa: «8 h $850, 12 h $1,150».
+const HORA_CON_AM = /(?:^|[^0-9])(?:1[0-2]|0?[1-9])(?::[0-5][0-9])? ?[ap]\.? ?m(?:\.|(?!\p{L}))/iu;
+const HORAS_DE_TARIFA = /(?<![0-9])(?:[1-9]|1[0-9]|2[0-4]|36|48) ?h(?:rs?|oras?)?(?!\p{L})/giu;
 // Horas: «10:30», y rangos con punto o espacio, «8.00-14.00».
 const HORA = /^(?:[01]?[0-9]|2[0-4]):[0-5][0-9]$/;
 const RANGO_DE_HORAS =
@@ -164,8 +177,9 @@ const entorno = (texto, inicio, fin) => [
 const unirMiles = (m) => m.replace(/(?<![0-9])([0-9]{1,3}),([0-9]{3})(?![0-9])/g, "$1$2");
 
 // Un sueldo es una cantidad cerrada: «10000 a 20000» sí, «72051 a 67421» no, aunque
-// diga «pesos». Cerrada es que termine en 00 o 50; si alrededor se habla de dinero,
-// basta con que sea múltiplo de 5 («$120, $135 y $1,480»), sin un 55 entre ellos.
+// diga «pesos». Cerrada es que termine en 00 o 50. Si alrededor se habla de dinero, y no
+// hay un 55 entre ellos, basta con que sea múltiplo de 5 («$120, $135 y $1,480»), o de 25
+// si pasa de cuatro cifras: «44215 a 67890» son también las dos mitades de un teléfono.
 function sonMontos(m, antes, despues, conPalabras = false) {
   const grupos = unirMiles(m)
     .replace(/\.[0-9]{2}(?![0-9])/g, "")
@@ -173,11 +187,17 @@ function sonMontos(m, antes, despues, conPalabras = false) {
   const montos = grupos.filter((g) => g.length >= 3);
   const deDinero =
     montos.length === grupos.length &&
-    (m.includes("$") || ANTES_DE_UN_MONTO.test(antes) || DESPUES_DE_UN_MONTO.test(despues));
-  const cerrado = deDinero ? /[05]$/ : /[05]0$/;
+    (TODOS_CON_MILES.test(m) ||
+      m.includes("$") ||
+      ANTES_DE_UN_MONTO.test(antes) ||
+      DESPUES_DE_UN_MONTO.test(despues));
+  const esCerrado = (g) => {
+    if (!deDinero) return /[05]0$/.test(g);
+    return g.length > 4 && !CON_MILES.test(m) ? /(?:00|25|50|75)$/.test(g) : /[05]$/.test(g);
+  };
   return (
     montos.length > 0 &&
-    montos.every((g) => g.length <= 6 && cerrado.test(g)) &&
+    montos.every((g) => g.length <= 6 && esCerrado(g)) &&
     (conPalabras || grupos.every((g) => /[05]$/.test(g)))
   );
 }
@@ -187,11 +207,10 @@ function sonMontos(m, antes, despues, conPalabras = false) {
 // número con que empieza la siguiente («cédula 12345678. 20 años»): ningún teléfono de
 // México empieza con 0 ni con 1.
 function noEsTelefono(racha, texto, inicio) {
-  const r = racha.replace(/^\( ?/, "");
-  if (/^[01][0-9]{5,8}\. +[0-9]{1,4}$/.test(r) || RANGO_DE_HORAS.test(r)) return true;
-  return (
-    RANGO_DE_MONTOS.test(r) && sonMontos(r, ...entorno(texto, inicio, inicio + racha.length))
-  );
+  const r = racha.replace(/^[(+] ?/, "");
+  const [antes, despues] = entorno(texto, inicio, inicio + racha.length);
+  if (/^[0-9]{6,9}\. +[0-9]{1,4}$/.test(r)) return /^[01]/.test(r) || ANTES_DE_UN_FOLIO.test(antes);
+  return RANGO_DE_HORAS.test(r) || (RANGO_DE_MONTOS.test(r) && sonMontos(r, antes, despues));
 }
 
 // Cambia letra por número sin mover ninguna posición del texto.
@@ -259,7 +278,8 @@ const soloConectan = (separadores) =>
   separadores.flatMap((s) => s.match(/\p{L}+/gu) ?? []).every((p) => CONECTOR.test(p));
 
 // Diez dígitos que empiezan con lada, partidos de cualquier forma. No lo son las
-// listas de días u horas (nada pasa de 31), las tallas en orden ni los múltiplos de 5.
+// listas de días u horas (nada pasa de 31), aunque lleven un precio («del 22 al 26 de 9
+// a 18 por 980»), las tallas en orden ni los múltiplos de 5.
 function tieneLada(m, separadores, antes, despues) {
   const digitos = soloDigitos(m);
   if (!LADA.test(digitos)) return false;
@@ -268,6 +288,9 @@ function tieneLada(m, separadores, antes, despues) {
   if (!soloConectan(separadores) && !GRUPOS_CON_LADA.test(grupos.join(" "))) {
     return false;
   }
+
+  // «de 8 a 14, 680 o 1200»: el 8 y el 14 no son la lada 814.
+  if (grupos[0].length === 1 && grupos[1].length > 1) return false;
 
   const numeros = grupos.map(Number);
   // De talla en talla se avanza poco: «33, 34, 35», no «33, 71, 809».
@@ -278,10 +301,27 @@ function tieneLada(m, separadores, antes, despues) {
     });
   return !(
     (numeros.some((n) => n > 9) && numeros.every((n) => n <= 31)) ||
+    (!LADA_DE_DOS.test(digitos) &&
+      numeros.every((n) => n <= 31 || (n >= 100 && n % 10 === 0))) ||
     (numeros.length > 3 && (enOrden(1) || enOrden(-1))) ||
     (!LADA_DE_DOS.test(digitos) && numeros.every((n) => n % 5 === 0)) ||
+    (DESPUES_DE_EDADES.test(despues) && numeros.every((n) => n >= 18 && n <= 110)) ||
     (!LADA_DE_DOS.test(digitos) &&
       (ANTES_DE_UNA_LISTA.test(antes) || DESPUES_DE_UNA_LISTA.test(despues)))
+  );
+}
+
+// Horarios con «a.m.», tarifas por horas, cédulas y medidas con su letra.
+function esOtraCosa(m, original, separadores, antes, despues) {
+  if (HORA_CON_AM.test(m)) return true;
+  const sinHoras = m.replace(HORAS_DE_TARIFA, " ");
+  const montos = sinHoras.replace(/^[^0-9]+|[^0-9]+$/g, "");
+  if (sinHoras !== m && sonMontos(montos, "$", despues)) return true;
+  if (NUMERO_DE_FOLIO.test(m) && ANTES_DE_UN_FOLIO.test(antes)) return true;
+  if (original !== m) return MEDIDAS_CON_LETRA.test(original);
+  return (
+    separadores.filter((s) => ETIQUETA.test(s)).length >= 2 &&
+    m.split(/[^0-9]+/).every((g) => Number(g) <= 300)
   );
 }
 
@@ -298,6 +338,8 @@ function esDisfraz(m, original, antes, despues) {
   const pareceLada =
     conLadaDeDos && soloConectan(separadores) && !m.includes("$") && !/\$ ?$/.test(antes);
   if (!pareceLada && sonMontos(m, antes, despues, conPalabras)) return false;
+
+  if (esOtraCosa(m, original, separadores, antes, despues)) return false;
 
   const conLetras = original !== m;
   const esCodigo = /[-_/=.]$/.test(antes) || /^[-_/=.][\p{L}\p{N}]/u.test(despues);

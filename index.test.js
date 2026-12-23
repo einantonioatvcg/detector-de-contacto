@@ -41,6 +41,22 @@ test("tapar otro dato no convierte en teléfono lo que quedó junto", () => {
   assert.equal(taparContacto(texto), "28/08/2026é5678 [dato oculto]");
 });
 
+for (const texto of [
+  "55 treinta 1234 56",
+  "55, treinta, 12, 34, 56",
+  "cobro 44215-67890 al mes",
+  "cobro de 44215 a 67890",
+  "55 h 1234 h 5678",
+  "55 a.m. 1234 p.m. 5678",
+  "55, 12, 34, 56, 78 años",
+  "lada 442 número 123 y 4567",
+  "cédula 55, 1234, 5678"
+]) {
+  test(`las excepciones no dejan pasar: ${texto}`, () => {
+    assert.deepEqual(detectarContacto(texto), ["telefono"]);
+  });
+}
+
 // Teléfonos con letras o signos en medio, y lo que se les parece sin serlo.
 for (const [texto, esperado] of [
   ['Ana López 55"123n45678', "Ana López [dato oculto]"],
@@ -225,6 +241,31 @@ for (const texto of [
   "55 personas en 1200 metros y 3500 cajas",
   "11, 23, 45, 67 y 89",
   "cédula 12345678. 20 años de experiencia",
+  "Turno de 8:00 a.m. a 8:00 p.m. $1,150",
+  "Turnos: 8:00 a.m. a 8:00 p.m. o 8:00 p.m. a 8:00 a.m.",
+  "8 a.m. a 4 p.m. $900, 8 a.m. a 8 p.m. $1,200",
+  "a las 8:00 a.m., 2:00 p.m., 8:00 p.m. y 2:00 a.m.",
+  "7 a.m. 98, 2 p.m. 145, 9 p.m. 132",
+  "Tarifas: 8 h $850, 12 h $1,150",
+  "Mis tarifas: 8 h $900, 12 h $1,200, 24 h $2,000",
+  "8 h: 850, 12 h: 1150, 24 h: 1900",
+  "8h/$900, 12h/$1200",
+  "8h:900 12h:1200",
+  "8 h $900 y 12 h $1,200",
+  "cédula 8765432, 120 horas de curso",
+  "Cédula 6641234 y 120 horas de práctica",
+  "cédula 9876543. 2015 a 2020 en el hospital",
+  "personas de 56, 68, 74, 82 y 95 años",
+  "T36.5 S94 G98",
+  "P: 72 R: 18 T: 36.5 G: 110",
+  "Mis tarifas son 680, 780 y 1280",
+  "Tarifa por turno: 680, 780 y 1280",
+  "Gasté 328 de gasas, 145 de jabón y 1289 de comida",
+  "de 8 a 14 por 680 más 1200",
+  "Son 12,480 y 11,975 en dos partes",
+  "+10000 - 12000 al mes",
+  "Del 22 al 26 de 9 a 18 por 980",
+  "del 22 al 24 a 980 y del 26 a 780",
   // Fechas y años
   "31/10/2026 al 15/11/2026",
   "del 31/10/26 al 15/11/26",
